@@ -238,8 +238,8 @@ body.demolauf #fab{background:#8A4B00}
 <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
 <div class="wache" id="wache"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
 <script>
 /* ============================================================
    ZeitZurück Rundum — echtes Backend (Supabase, Frankfurt/EU)
@@ -248,6 +248,31 @@ const SUPA_URL = 'https://adggxentvqnnghiprlbt.supabase.co';
 const SUPA_KEY = 'sb_publishable_HKPpDfId-USe9EO28I34NA_QP2Fnd0D';
 const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
 const RECHNUNG_WEBHOOK = 'https://alvvyn.app.n8n.cloud/webhook/rechnung-senden';
+
+/* Anmelde-Token für die n8n-Eingänge, die etwas auslösen.
+   n8n prüft das Token noch nicht — das Nachreichen ist deshalb harmlos.
+   Sobald die Abläufe prüfen, gilt dasselbe Muster wie beim Legal-Diktat:
+   gültiger Benutzer, und dieser Benutzer gehört zum betroffenen Betrieb. */
+let zzSitzungToken = '';
+function zzTokenMerken(session){
+  zzSitzungToken = (session && session.access_token) ? session.access_token : '';
+}
+sb.auth.onAuthStateChange(function(_event, session){ zzTokenMerken(session); });
+sb.auth.getSession().then(function(r){ zzTokenMerken(r.data && r.data.session); }).catch(function(){});
+async function zzAktuellesToken(){
+  try{
+    const { data } = await sb.auth.getSession();
+    zzTokenMerken(data && data.session);
+  }catch(e){ /* altes Token behalten, der Aufruf läuft weiter */ }
+  return zzSitzungToken || '';
+}
+window.zzWebhookSenden = async function(url, nutzlast){
+  const token = await zzAktuellesToken();
+  const body = Object.assign({}, nutzlast || {}, { token: token });
+  const headers = { 'Content-Type': 'application/json' };
+  if(token) headers['Authorization'] = 'Bearer ' + token;
+  return fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body) });
+};
 
 const BETRIEB_KONFIG = {
   "M": {
@@ -1254,10 +1279,9 @@ function downloadPDF(id,art){
       if(art !== 'angebot' && typeof text === 'string' && text.indexOf('Mit freundlichen') > -1){
               text = text.replace('Mit freundlichen', 'Zahlungsreferenz: ' + zzRef + ' (bitte bei der Überweisung angeben)\n\nMit freundlichen');
             }
-            const res = await fetch(RECHNUNG_WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({ referenz: zzRef, zusage_url: (art==='angebot' && rec.angebot_token) ? ('https://alvvyn.app.n8n.cloud/webhook/angebot?t='+rec.angebot_token+'&a=annehmen') : '', absage_url: (art==='angebot' && rec.angebot_token) ? ('https://alvvyn.app.n8n.cloud/webhook/angebot?t='+rec.angebot_token+'&a=ablehnen') : '', gueltig_bis: rec.gueltig_bis || '', empfaenger, kunde:rec.kunde||'', nummer:rec.nummer||'', betrag:eur(rec.betrag),
-      leistung:rec.positionstext||'', betrieb:betrieb?betrieb.name:'', inhaber:betrieb?(betrieb.inhaber||''):'',
-      dateiname:pdfName(rec,art), pdf_base64:b64, betreff, text, dokumentart:bez })});
+            const res = await zzWebhookSenden(RECHNUNG_WEBHOOK, { referenz: zzRef, zusage_url: (art==='angebot' && rec.angebot_token) ? ('https://alvvyn.app.n8n.cloud/webhook/angebot?t='+rec.angebot_token+'&a=annehmen') : '', absage_url: (art==='angebot' && rec.angebot_token) ? ('https://alvvyn.app.n8n.cloud/webhook/angebot?t='+rec.angebot_token+'&a=ablehnen') : '', gueltig_bis: rec.gueltig_bis || '', empfaenger, kunde:rec.kunde||'', nummer:rec.nummer||'', betrag:eur(rec.betrag),
+      leistung:rec.positionstext||'', betrieb:betrieb?betrieb.name:'', betrieb_id: betrieb?betrieb.id:'', inhaber:betrieb?(betrieb.inhaber||''):'',
+      dateiname:pdfName(rec,art), pdf_base64:b64, betreff, text, dokumentart:bez });
   if(!res.ok) throw new Error('Versand fehlgeschlagen');
   return true;
 }
@@ -1562,7 +1586,7 @@ async function finish(id,art){
 scrim.addEventListener('click',e=>{ if(e.target===scrim) scrim.classList.remove('show'); });
 el('pw').addEventListener('keydown',e=>{ if(e.key==='Enter') submitAuth(); });
 </script>
-<script src="nummernkreis.js?v=20260909b"></script>
+<script src="nummernkreis.js?v=20261225"></script>
 <script src="fotos.js?v=20260909"></script>
 <script>
 (async function(){

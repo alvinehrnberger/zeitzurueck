@@ -524,8 +524,14 @@ const body = document.getElementById('chatBody');
 const controls = document.getElementById('chatControls');
 let state = { trade:null, hourly:null, adminMin:null };
 
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function bot(html, cls='bot'){ add(html, cls); }
-function user(text){ add(text, 'user'); }
+function user(text){
+  const el = document.createElement('div');
+  el.className = 'msg user';
+  el.textContent = text;
+  body.appendChild(el); body.scrollTop = body.scrollHeight;
+}
 function add(html, cls){
   const el = document.createElement('div');
   el.className = 'msg '+cls; el.innerHTML = html;
@@ -671,7 +677,7 @@ function startQualification(pkg){
   window.scrollTo({top:0, behavior:'smooth'});
   body.innerHTML=''; clearControls();
   const sessionId = 'quali-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  bot(`Paket <strong>${pkg}</strong> — notiert 👋<br>Jetzt brauche ich nur ein paar Eckdaten über Ihren Betrieb. Was machen Sie, und wo?`);
+  bot(`Paket <strong>${esc(pkg)}</strong> — notiert 👋<br>Jetzt brauche ich nur ein paar Eckdaten über Ihren Betrieb. Was machen Sie, und wo?`);
   setTimeout(()=>{ body.scrollTop=0; }, 60);
   qualiInput(pkg, sessionId);
 }
@@ -696,7 +702,7 @@ function qualiInput(pkg, sessionId){
     const t=qualiTyping();
     try{
       const r=await fetch(CONFIG.qualiWebhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:v, sessionId, paket:pkg})});
-      const d=await r.json(); t.remove(); bot((d && d.reply) || 'Vielen Dank!');
+      const d=await r.json(); t.remove(); bot(esc((d && d.reply) || 'Vielen Dank!').replace(/\n/g,'<br>'));
     }catch(e){ t.remove(); bot('Entschuldigung, das hat gerade nicht geklappt. Bitte versuchen Sie es erneut oder schreiben Sie an office@zeitzurueck.at.'); }
     busy=false; inp.focus({preventScroll:true});
   };

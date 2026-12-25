@@ -767,18 +767,14 @@ window.createJob = async function(){
     if(neu && termin){
       var ok = false;
       try{
-        var antwort = await fetch(window.ZZ_KALENDER_WEBHOOK, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        var antwort = await zzWebhookSenden(window.ZZ_KALENDER_WEBHOOK, {
             aktion: 'anlegen',
             auftrag_id: neu.id,
             betrieb_id: betrieb.id,
             kunde: kunde, aufgabe: aufgabe, adresse: adr,
             termin: termin,
             dauer_minuten: window.ZZ_STANDARD_DAUER
-          })
-        });
+          });
         ok = antwort.ok;
       }catch(e){ ok = false; }
 
@@ -819,16 +815,12 @@ window.deleteJob = async function(id){
     if(ev){
       var ok = false;
       try{
-        var antwort = await fetch(window.ZZ_KALENDER_WEBHOOK, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        var antwort = await zzWebhookSenden(window.ZZ_KALENDER_WEBHOOK, {
             aktion: 'loeschen',
             auftrag_id: id,
             betrieb_id: bid || betrieb.id,
             event_id: ev
-          })
-        });
+          });
         ok = antwort.ok;
       }catch(e){ ok = false; }
 
@@ -858,7 +850,7 @@ window.openTermin = function (id) {
   var d = j.termin ? new Date(j.termin) : new Date();
   var vorgabe = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   sheet.innerHTML = '<h3>Termin ändern</h3>'
-    + '<div class="sub">' + (j.kunde || '') + ' — ' + (j.aufgabe || '') + '</div>'
+    + '<div class="sub">' + esc(j.kunde || '') + ' — ' + esc(j.aufgabe || '') + '</div>'
     + '<div class="mailrow"><label>Neuer Termin</label>'
     + '<input id="tNeu" type="datetime-local" value="' + vorgabe + '"></div>'
     + '<label class="zzhaken"><input id="tMail" type="checkbox" checked><span>Kunden per Mail verständigen</span></label>'
@@ -884,16 +876,13 @@ window.terminSpeichern = async function (id) {
   try {
     var q = await sb.from('auftraege').update({ termin: d.toISOString() }).eq('id', id);
     if (q.error) throw q.error;
-    var antwort = await fetch(window.ZZ_KALENDER_WEBHOOK, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    var antwort = await zzWebhookSenden(window.ZZ_KALENDER_WEBHOOK, {
         aktion: 'verschieben', auftrag_id: id, betrieb_id: betrieb.id,
         event_id: j ? j.event_id : null, termin: d.toISOString(),
         kunde: j ? j.kunde : '', kunde_email: j ? j.kunde_email : '',
         aufgabe: j ? j.aufgabe : '', adresse: j ? j.adresse : '',
         melden: !!melden
-      })
-    });
+      });
     if (!antwort.ok) {
       alert('Der Termin wurde im Auftrag geändert, aber der Kalender konnte nicht nachgezogen werden.\nBitte im Kalender von Hand korrigieren.');
     }

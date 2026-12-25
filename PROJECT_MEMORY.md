@@ -1,6 +1,6 @@
 # PROJECT_MEMORY — ZeitZurück®
 
-*Stand: 7. August 2026 · lebendes Dokument im Repository `zeitzurueck`*
+*Stand: 25. Dezember 2026 · lebendes Dokument im Repository `zeitzurueck`*
 
 ---
 
@@ -50,6 +50,10 @@ Ursprünglich sollten Bearbeiten und Löschen nach dem Versand gesperrt werden. 
 ### Ein Nummernkreis für ein Einzelunternehmen
 Montage, ZeitZurück und Veranstaltungstechnik laufen auf **eine** Person, **eine** Steuermappe. Ein durchgehender Zähler, das Präfix ist nur ein Etikett: M 03 → V 04 → M 05. `DEMO` zählt getrennt und kommt nicht ins Archiv.
 **Auslöser für eine Änderung:** sobald ZeitZurück eine eigene Gesellschaft wird.
+
+Seit 9.9.2026 gilt daneben: ein **Kundenbetrieb** mit `rechnung_eigen` hat seinen eigenen Kreis. Die Datenbank vergibt die Nummer (`naechste_rechnungsnummer` mit `p_betrieb`). Berni läuft so. Bestehende Nummern werden nicht umgeschrieben.
+
+**Nicht umgestellt, weil unsicher:** Caesar hat `rechnung_eigen = false` und kein eigenes Rechnungsprofil (kein Präfix, keine Adresse, keine Bank). Würde die App ihn trotzdem auf einen eigenen Zähler setzen, kämen Nummern ohne Präfix oder mit Alvins Montage-Kopf. Alvins HAUS-Kreis bleibt, bis eine eigene Gesellschaft da ist — das steht so in `HAUS.md`. Vor der ersten echten Caesar-Rechnung: Profil und `rechnung_eigen` setzen, Startnummer festlegen, dann erst der eigene Kreis.
 
 ### Keine Registrierkasse, aber SEPA-Lastschrift
 Registrierkassenpflicht entsteht erst über 15.000 € Jahresumsatz **und** 7.500 € Barumsatz. Überweisung zählt nicht — der typische Kunde ist gar nicht betroffen. Eine RKSV-Kasse wäre ein eigenes Produkt mit eigener Haftung.
@@ -116,11 +120,32 @@ Die Web-App lässt sich am Telefon wie eine App installieren — ohne Apple-Kont
 ### Opus statt Fable für diese Arbeit
 Opus 5 liegt bei agentischem Programmieren vorn (43 % gegen 33 %) und ausdrücklich bei numerischem Denken und Präzision. Fable 5 ist auf lange autonome Läufe und Mehr-Agenten-Orchestrierung ausgelegt — das tun wir nicht; wir arbeiten in engen Schleifen mit Rückkopplung. Die 50 % Fable im Max-Plan sind zusätzlicher Spielraum, keine bessere Wahl.
 
+### Interne Notizen gehören nicht auf die öffentliche Seite
+GitHub Pages liefert jede Datei im Repository aus. `PROJECT_MEMORY.md`, `HAUS.md` und `BRAND.md` waren unter zeitzurück.at lesbar. `_config.yml` schließt `.md`, `.yml` und Prüfskripte aus — dasselbe Muster wie bei Legal und Admin. Wer eine neue interne Datei anlegt, trägt sie dort ein.
+
+### Die App schickt das Anmelde-Token mit, n8n prüft noch nicht
+`auftrag-kalender` und `rechnung-senden` waren ohne Anmeldung aufrufbar. Die App sendet jetzt das Supabase-Access-Token der angemeldeten Person: als `token` im JSON und als `Authorization: Bearer …`. Das Token wird bei `onAuthStateChange` nachgezogen. Extra-Felder ignoriert n8n, solange die Abläufe unverändert sind — der Versand darf dadurch nicht stehenbleiben.
+
+**Was n8n danach prüfen muss** (gleiches Muster wie Legal-Diktat: Token gegen Supabase `/auth/v1/user`):
+
+1. Token aus `body.token` lesen, sonst aus dem Header `Authorization: Bearer …`. Fehlt es oder ist `/auth/v1/user` nicht 200 mit einer `id`: abweisen, nichts anlegen, nichts senden, keinen Kalender anfassen.
+2. Handwerk-Projekt prüfen: `https://adggxentvqnnghiprlbt.supabase.co/auth/v1/user` mit dem Publishable Key dieses Projekts — nicht das Legal-Projekt.
+3. `betrieb_id` aus dem Aufruf nehmen. Bei `rechnung-senden` schickt die App `betrieb_id` jetzt mit. Der Benutzer muss in `betrieb_mitglieder` zu genau diesem `betrieb_id` stehen. Sonst abweisen.
+4. Erst danach Kalender ändern oder Mail senden.
+
+Ohne Schritt 3 könnte ein angemeldeter Betrieb den Kalender oder den Rechnungsversand eines anderen Betriebs auslösen.
+
+### Fremde Zeichen im Chat und in der App nicht als HTML lesen
+Was ein Besucher tippt, und was der Quali-Webhook zurückgibt, darf nicht als HTML in die Seite. Nutzerblasen setzen `textContent`. Die Termin-Zeile in der App escaped Kundenname und Aufgabe. Die übrigen App-Ansichten taten das schon.
+
+### CDN-Skripte festnageln
+`@supabase/supabase-js@2` und jsPDF kommen mit genauer Version, `integrity` und `crossorigin`. Ein untergeschobenes Skript vom CDN läuft dann nicht. Neue Version nur zusammen mit neuem Hash.
+
 ---
 
 ## Was steht
 
-**Rechnungen:** Nummernkreise M · ZZ · V · DEMO über ein Burger-Menü, gemeinsamer Zähler. Archiv friert jede verschickte Fassung ein (Supabase Storage, privat, nur `SELECT` und `INSERT` — die Datenbank verweigert Ändern und Löschen). Storno, Bearbeiten, „Geänderte Rechnung senden". Leistungsdatum als Pflichtangabe, automatisch aus dem Auftragstermin. Rechnungsadresse getrennt von der Arbeitsadresse. Zahlungsreferenz (`RG-M03-2026`) in der Mail.
+**Rechnungen:** Nummernkreise M · ZZ · V · DEMO über ein Burger-Menü, gemeinsamer Zähler für Alvins Einzelunternehmen. Kundenbetriebe mit eigenem Profil zählen getrennt. Die Nummer vergibt die Datenbank, nicht der Browser. Archiv friert jede verschickte Fassung ein (Supabase Storage, privat, nur `SELECT` und `INSERT` — die Datenbank verweigert Ändern und Löschen). Storno, Bearbeiten, „Geänderte Rechnung senden". Leistungsdatum als Pflichtangabe, automatisch aus dem Auftragstermin. Rechnungsadresse getrennt von der Arbeitsadresse. Zahlungsreferenz (`RG-M03-2026`) in der Mail.
 
 **Termine:** Anlegen, **Verschieben** (Kalender zieht nach, Kunde bekommt eine Verlegungsmail), Löschen. Die Kalenderkennung holt sich der Ablauf beim Anlegen selbst aus dem Kalender, statt sich auf den Chat zu verlassen. Warnung, wenn ein Termin in der Vergangenheit liegt — mit Nennung des Jahres.
 
@@ -131,6 +156,8 @@ Opus 5 liegt bei agentischem Programmieren vorn (43 % gegen 33 %) und ausdrückl
 **Geld:** Zahlungsreferenz auf PDF und in der Mail. Die SEPA-Strecke steht seit 6.8. komplett und ist einmal echt durchgespielt: Stripe-Sandbox trägt das ZeitZurück-Kleid (Logo, Petrol, Gold), der Gründungskunden-Zahlungslink verlangt den IBAN am ersten Tag (199,– sofort, 90 Tage gratis, dann 30,–/Monat), der Webhook-Endpunkt meldet `invoice.paid` und `invoice.payment_failed` an n8n, die Signatur wird über den Roh-Text geprüft (Schlüssel in `geheimnisse`, für App und Besucher unlesbar). Abo-Zahlungen ohne Referenz legt der Rückruf **selbst als ZZ-Rechnung an** — fortlaufende Nummer nach demselben Rezept wie `nummernkreis.js`, als bezahlt vermerkt, Zahlart `lastschrift` (seit 6.8. in der Datenbank erlaubt) — und meldet Fehlschläge mit eigener Warn-Mail. Scharf geschaltet wird nach den Kanzlei-Antworten: Link und Webhook einmal im Live-Konto nachziehen, Live-Schlüssel eintragen — zehn Minuten.
 
 **Angebote:** eigener Nummernkreis `A`, Angebotslayout ohne Zahlungssatz, Gültigkeitsdatum, Hinweis auf § 5 KSchG. Zwei Knöpfe in der Kundenmail, dahinter eine Bestätigungsseite (Fußzeile nur „ZeitZurück®") — der Klick zeigt nur, erst das abgeschickte Formular handelt. Angenommen macht den Auftrag wieder offen, abgelehnt vermerkt ihn; beides meldet sich per Mail. Abgelaufen und doppelt beantwortet haben eigene, ruhige Seiten. Seit 5.8.: PDF-Anhang heißt `Angebot-…`, Betreff „Ihr Angebot", keine Zahlungsreferenz in der Angebotsmail, Angebote sind aus den Belegen raus (erreichbar über den Auftrag: „Angebot ansehen"), Auftragsliste und Detail sagen denselben Stand („Angebot offen / versendet / angenommen / abgelehnt"), „Pauschale" steht bei der Leistung (Beleg und PDF), Verwalten ohne Storno-Knopf.
+
+**Offen (Sicherheit, 25.12.2026):** n8n-Abläufe „Auftrag in Kalender" und „Rechnung senden" müssen das mitgeschickte Token prüfen (siehe oben). Bis dahin bleibt der Eingang offen, die App sendet das Token schon mit. · Caesar vor der ersten echten Rechnung ein eigenes Rechnungsprofil und `rechnung_eigen` geben. · Nach dem Merge prüfen, dass `/PROJECT_MEMORY.md` nicht mehr öffentlich ist.
 
 **Offen:** WKO-Termin 7.8. (Wortlaut + Verwechslungsfrage bestätigen; Juristisches eher übers WKO-Rechtsservice) · Alex das Angebot machen — nach seinem Ja: Betrieb Caesar anlegen (Fragebogen + Übergabe-Checkliste), Chat auf die Hausordnung, Zahlungslink schicken · `montageundmehr.at` liegt im Warenkorb, gekauft wird nach der Gewerbeschein-Klärung · Demo zeigt nur Demo-Daten · Mailvorlagen auf die Betriebsfarben · Logo in den PDF-Kopf (`logo_url`) · die übrigen vier Chats auf die Hausordnung umhängen · Handy-Durchgang über alle Seiten · Stripe scharf schalten (nach Kanzlei-Antworten; Erinnerung am 10.8. eingerichtet) · Zeiten-Reiter: Feineinstellung scharf schalten oder ausblenden · Listen-Suche: gebaut, aber Auslieferung hängt am GitHub-Pages-Vorfall — nach dem Durchrutschen mit Alvins Demo-Aufträgen testen. · Preis-Reiter in der App bauen (dieselben Tabellen wie der Chat). · Halbautomatische Preis-Mail bauen (Vorschlag per n8n, Ein-Klick-Bestätigung). · ZZ-Homepage-Chat: Wenn ein Interessent über eine Kundenseite kommt („ich habe euch über Caesar Handmade Guitars entdeckt"), braucht er einen eigenen, warmen Introsatz — er soll sich gehört fühlen statt „aso, nur ein Chat" zu denken; erst danach die Frage „Was ist Ihnen eine Stunde Ihrer Zeit wert?" (Alvins Fund vom 6.8. abends). · ZZ-Homepage: Sobald die Rechtsanwälte-Edition startet, neben „Für kleine Betriebe" eine Auszeichnung „Neu: Für Rechtsanwälte" zeigen.
 
