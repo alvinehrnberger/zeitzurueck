@@ -1,0 +1,16 @@
+# Interne Unterlagen gehören nicht auf die öffentliche Seite.
+#
+# GitHub Pages liefert standardmäßig JEDE Datei aus dem Repository aus —
+# auch dann, wenn das Repository selbst privat ist. Am 25.12.2026 waren
+# zeitzurück.at/PROJECT_MEMORY.md, /HAUS.md und /BRAND.md für jeden lesbar,
+# der die Adresse geraten hat. Keine Zugangsdaten, aber interne Notizen.
+#
+# Diese Liste hält die Notizen und Werkzeuge von der Straße fern.
+# Wer eine neue interne Datei anlegt, trägt sie hier ein.
+exclude:
+  - "*.md"
+  - "*.py"
+  - "*.yml"
+  - "*.yaml"
+  - "pruef_*.js"
+  - LICENSE
