@@ -274,126 +274,51 @@ window.zzWebhookSenden = async function(url, nutzlast){
   return fetch(url, { method:'POST', headers: headers, body: JSON.stringify(body) });
 };
 
+/* Nur Nummernkreise. Adresse, Telefon, Mail und Bank kommen nie aus dieser Datei,
+   sondern aus der angemeldeten Betriebszeile in der Datenbank. */
 const BETRIEB_KONFIG = {
-  "M": {
-    "praefix": "M ",
-    "startJahr": 2026,
-    "startNummer": 2,
-    "strasse": "Frühlingsstraße 91",
-    "plzOrt": "3012 Wolfsgraben",
-    "telefon": "0660/8268569",
-    "email": "Alvin.Ehrnberger@gmail.com",
-    "ausstellungsort": "Wolfsgraben",
-    "bank": "Erste Bank AG",
-    "iban": "AT56 2011 1287 4423 7300",
-    "bic": "GIBAATWWXXX",
-    "zahlungsziel": 14,
-    "bezeichnung": "Montage"
-  },
-  "ZZ": {
-    "praefix": "ZZ ",
-    "startJahr": 2026,
-    "startNummer": 2,
-    "strasse": "Frühlingsstraße 91",
-    "plzOrt": "3012 Wolfsgraben",
-    "telefon": "0660/8268569",
-    "email": "office@zeitzurueck.at",
-    "ausstellungsort": "Wolfsgraben",
-    "bank": "Erste Bank AG",
-    "iban": "AT56 2011 1287 4423 7300",
-    "bic": "GIBAATWWXXX",
-    "zahlungsziel": 14,
-    "bezeichnung": "ZeitZurück"
-  },
-  "A": {
-    "praefix": "A ",
-    "startJahr": 2026,
-    "startNummer": 2,
-    "strasse": "Frühlingsstraße 91",
-    "plzOrt": "3012 Wolfsgraben",
-    "telefon": "0660/8268569",
-    "email": "Alvin.Ehrnberger@gmail.com",
-    "ausstellungsort": "Wolfsgraben",
-    "bank": "Erste Bank AG",
-    "iban": "AT56 2011 1287 4423 7300",
-    "bic": "GIBAATWWXXX",
-    "zahlungsziel": 14,
-    "bezeichnung": "Angebot"
-  },
-  "V": {
-    "praefix": "V ",
-    "startJahr": 2026,
-    "startNummer": 2,
-    "strasse": "Frühlingsstraße 91",
-    "plzOrt": "3012 Wolfsgraben",
-    "telefon": "0660/8268569",
-    "email": "Alvin.Ehrnberger@gmail.com",
-    "ausstellungsort": "Wolfsgraben",
-    "bank": "Erste Bank AG",
-    "iban": "AT56 2011 1287 4423 7300",
-    "bic": "GIBAATWWXXX",
-    "zahlungsziel": 14,
-    "bezeichnung": "Veranstaltungstechnik"
-  },
-  "DEMO": {
-    "praefix": "DEMO ",
-    "startJahr": 0,
-    "startNummer": 0,
-    "strasse": "Frühlingsstraße 91",
-    "plzOrt": "3012 Wolfsgraben",
-    "telefon": "0660/8268569",
-    "email": "Alvin.Ehrnberger@gmail.com",
-    "ausstellungsort": "Wolfsgraben",
-    "bank": "Erste Bank AG",
-    "iban": "AT56 2011 1287 4423 7300",
-    "bic": "GIBAATWWXXX",
-    "zahlungsziel": 14,
-    "bezeichnung": "Demo"
-  },
-  "_default": {
-    "praefix": "M ",
-    "startJahr": 2026,
-    "startNummer": 2,
-    "strasse": "Frühlingsstraße 91",
-    "plzOrt": "3012 Wolfsgraben",
-    "telefon": "0660/8268569",
-    "email": "Alvin.Ehrnberger@gmail.com",
-    "ausstellungsort": "Wolfsgraben",
-    "bank": "Erste Bank AG",
-    "iban": "AT56 2011 1287 4423 7300",
-    "bic": "GIBAATWWXXX",
-    "zahlungsziel": 14,
-    "bezeichnung": "Montage"
-  }
+  "M":    { "praefix": "M ",    "startJahr": 2026, "startNummer": 2, "bezeichnung": "Montage" },
+  "ZZ":   { "praefix": "ZZ ",   "startJahr": 2026, "startNummer": 2, "bezeichnung": "ZeitZurück" },
+  "A":    { "praefix": "A ",    "startJahr": 2026, "startNummer": 2, "bezeichnung": "Angebot" },
+  "V":    { "praefix": "V ",    "startJahr": 2026, "startNummer": 2, "bezeichnung": "Veranstaltungstechnik" },
+  "DEMO": { "praefix": "DEMO ", "startJahr": 0,    "startNummer": 0, "bezeichnung": "Demo" },
+  "_default": { "praefix": "M ", "startJahr": 2026, "startNummer": 2, "bezeichnung": "Montage" }
 };
+function profilAusBetrieb(){
+  const b = (typeof betrieb !== 'undefined' && betrieb) ? betrieb : null;
+  const strasse = b ? (b.strasse || '') : '';
+  const plzOrt = b ? (b.plz_ort || '') : '';
+  const iban = b ? (b.iban || '') : '';
+  return {
+    strasse: strasse,
+    plzOrt: plzOrt,
+    telefon: b ? (b.telefon || '') : '',
+    email: b ? (b.email || '') : '',
+    ausstellungsort: b ? (b.ausstellungsort || (b.plz_ort || '').replace(/^\d{4}\s*/, '')) : '',
+    bank: b ? (b.bank || '') : '',
+    iban: iban,
+    bic: b ? (b.bic || '') : '',
+    zahlungsziel: b ? (Number(b.zahlungsziel) || 14) : 14,
+    profilFehlt: !(strasse || plzOrt || iban)
+  };
+}
 function konf(kreis){
-      // Jeder Betrieb hat sein eigenes Rechnungsprofil (betriebe.rechnung_eigen):
-      // Kopf, Bank, Nummernkreis kommen aus seiner Zeile - nie aus Alvins
-      // Bereichsschalter. Der Bereichsschalter (M/ZZ/V/DEMO) gilt nur noch fuer
-      // Betriebe ohne eigenes Profil, also Alvins eigene. (9.9.2026)
+      // Kopf, Bank und Kontakt kommen immer aus der angemeldeten Betriebszeile.
+      // Der Bereichsschalter (M/ZZ/V/DEMO) gilt nur noch fuer den Nummernkreis
+      // von Betrieben ohne eigenes Profil.
+      const profil = profilAusBetrieb();
       if(typeof betrieb !== 'undefined' && betrieb && betrieb.rechnung_eigen){
-        return {
+        return Object.assign({
           praefix: String(betrieb.rechnung_praefix || '').trim() ? String(betrieb.rechnung_praefix).trim() + ' ' : '',
           startJahr: Number(betrieb.rechnung_start_jahr) || 0,
           startNummer: Number(betrieb.rechnung_start_nummer) || 0,
-          strasse: betrieb.strasse || '',
-          plzOrt: betrieb.plz_ort || '',
-          telefon: betrieb.telefon || '',
-          email: betrieb.email || '',
-          ausstellungsort: betrieb.ausstellungsort || (betrieb.plz_ort || '').replace(/^\d{4}\s*/, ''),
-          bank: betrieb.bank || '',
-          iban: betrieb.iban || '',
-          bic: betrieb.bic || '',
-          zahlungsziel: Number(betrieb.zahlungsziel) || 14,
           bezeichnung: betrieb.rechnung_bezeichnung || 'Rechnung',
           belegwort: betrieb.rechnung_bezeichnung || 'Rechnung',
           eigen: true
-        };
+        }, profil);
       }
-      // Absenderprofil je Bereich: M, ZZ, V oder DEMO.
-      // Faellt nie auf einen leeren Eintrag zurueck - _default ist eine Kopie von M.
       const kz = String(kreis || window.__zzKreis || 'M');
-      return Object.assign({}, BETRIEB_KONFIG['_default'], BETRIEB_KONFIG[kz] || {});
+      return Object.assign({}, BETRIEB_KONFIG['_default'], BETRIEB_KONFIG[kz] || {}, profil);
     }
 
 let betriebe=[], betrieb=null, auftraege=[], rechnungen=[], tab='jobs', curHours=3, mode='login';
@@ -874,7 +799,7 @@ function openNewJob(){
     <div class="mailrow"><label>Kunde *</label><input id="nKunde" placeholder="Katrin Ehrnberger"></div>
     <div class="mailrow"><label>E-Mail des Kunden</label><input id="nMail" type="email" placeholder="kunde@example.com"></div>
     <div class="mailrow"><label>Aufgabe *</label><input id="nAufgabe" placeholder="Möbelmontage – Kleiderschrank PAX"></div>
-    <div class="mailrow"><label>Adresse</label><input id="nAdresse" placeholder="Straße 1, 3012 Wolfsgraben"></div>
+    <div class="mailrow"><label>Adresse</label><input id="nAdresse" placeholder="Straße, PLZ, Ort"></div>
     <div class="mailrow">
       <label>Termin</label>
       <div class="tagchips" id="nTagChips"></div>
@@ -1041,6 +966,7 @@ function buildPDF(i, art){
   const abs1=[k.strasse,k.plzOrt].filter(Boolean).join(', ');
   const abs2=[k.telefon,k.email].filter(Boolean).join(' · ');
   if(abs1) doc.text((istZZ&&inhaber?inhaber+' · ':'')+abs1, R, 24, {align:'right'});
+  else if(k.profilFehlt) doc.text('Rechnungsprofil fehlt', R, 24, {align:'right'});
   if(abs2) doc.text(abs2, R, 28.5, {align:'right'});
   doc.setDrawColor.apply(doc,PETROL); doc.setLineWidth(0.6); doc.line(L,36,R,36);
   doc.setDrawColor.apply(doc,GOLD); doc.setLineWidth(0.9); doc.line(L,36,L+22,36);
@@ -1122,6 +1048,7 @@ function buildPDF(i, art){
   if(art==='rechnung'){
     saetze.push(window.zzFuss?window.zzFuss(i,satz):'Abgerechnet wird nach tatsächlich geleisteter Zeit zu € '+satz+',— pro Stunde.');
     if(k.iban) saetze.push('Ich ersuche um Überweisung binnen '+k.zahlungsziel+' Tagen auf mein Konto bei der '+k.bank+', IBAN '+k.iban+' · BIC '+k.bic+'.');
+    else if(k.profilFehlt) saetze.push('Rechnungsprofil fehlt');
     saetze.push('REF::Zahlungsreferenz: '+zzReferenz(i,art)+' — bitte bei der Überweisung angeben.');
   } else if(art==='erinnerung'||art==='mahnung'){
     const f=deDate(faelligAm(i));
@@ -1129,6 +1056,7 @@ function buildPDF(i, art){
       ? 'Trotz unserer Zahlungserinnerung konnten wir bis heute keinen Zahlungseingang feststellen. Die Rechnung Nr. '+(i.nummer||'')+' vom '+deDate(i.datum||i.created_at)+' war am '+f+' zur Zahlung fällig. Wir ersuchen Sie höflich, den offenen Betrag binnen 7 Tagen zu überweisen.'
       : 'Die Rechnung Nr. '+(i.nummer||'')+' vom '+deDate(i.datum||i.created_at)+' war am '+f+' zur Zahlung fällig. Vermutlich ist sie in der Alltagshektik untergegangen — wir ersuchen höflich um Überweisung des offenen Betrages. Sollten Sie bereits bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.');
     if(k.iban) saetze.push('Konto: '+k.bank+', IBAN '+k.iban+' · BIC '+k.bic+'.');
+    else if(k.profilFehlt) saetze.push('Rechnungsprofil fehlt');
     saetze.push('REF::Zahlungsreferenz: '+zzReferenz(i,'rechnung')+' — bitte bei der Überweisung angeben.');
   } else if(art==='angebot'){
     saetze.push('REF::Dieses Angebot ist gültig bis '+(i.gueltig_bis?deDate(i.gueltig_bis):'auf Widerruf')+'.');
@@ -1174,8 +1102,9 @@ function buildPDF(i, art){
   doc.setDrawColor.apply(doc,LINIE); doc.setLineWidth(0.25); doc.line(L,B-13,R,B-13);
   doc.setFontSize(7.5);
   const spalte=(zs,x,align)=>{ let yy=B-9; zs.forEach((z,ix)=>{ doc.setFont('helvetica',ix===0?'bold':'normal'); doc.setTextColor.apply(doc,ix===0?INK:MUTED); doc.text(z,x,yy,align?{align:align}:undefined); yy+=3.6; }); };
-  spalte([voll, (inhaber&&voll.toLowerCase().includes(inhaber.toLowerCase()))?'':inhaber, [k.strasse,k.plzOrt].filter(Boolean).join(', ')].filter(Boolean), L);
-  spalte(['Bank', (k.bank||'')+(k.bic?' · BIC '+k.bic:''), k.iban?('IBAN '+k.iban):''].filter(Boolean), MID, 'center');
+  spalte([voll, (inhaber&&voll.toLowerCase().includes(inhaber.toLowerCase()))?'':inhaber, [k.strasse,k.plzOrt].filter(Boolean).join(', ') || (k.profilFehlt?'Rechnungsprofil fehlt':'')].filter(Boolean), L);
+  if(k.iban) spalte(['Bank', (k.bank||'')+(k.bic?' · BIC '+k.bic:''), 'IBAN '+k.iban].filter(Boolean), MID, 'center');
+  else if(k.profilFehlt) spalte(['Bank', 'Rechnungsprofil fehlt'], MID, 'center');
   spalte(['Kontakt', k.telefon||'', k.email||''].filter(Boolean), R, 'right');
   doc.setTextColor(0);
   return doc;
@@ -1256,12 +1185,15 @@ function downloadPDF(id,art){
                 : art==='erinnerung' ? ('Zahlungserinnerung zu Rechnung '+rec.nummer+' – '+(betrieb?betrieb.name:''))
                 : ('Ihre Rechnung '+rec.nummer+' – '+(betrieb?betrieb.name:''));
   let text;
+  const kontoMail = k.iban
+    ? ('IBAN: '+k.iban+(k.bic?(', BIC: '+k.bic):'')+(k.bank?(' ('+k.bank+')'):'')+'.')
+    : (k.profilFehlt ? 'Rechnungsprofil fehlt.' : '');
   if(art==='rechnung'){
-    text='Sehr geehrte/r '+(rec.kunde||'')+',\n\nvielen Dank für Ihren Auftrag. Im Anhang finden Sie Ihre Rechnung '+rec.nummer+' über '+eur(rec.betrag)+'.\n\nLeistung: '+(rec.positionstext||'')+'\n\nAbgerechnet '+(window.zzMailSatz?window.zzMailSatz():'wird nach tatsächlich geleisteter Zeit zu '+eur(betrieb?betrieb.stundensatz:50)+' pro Stunde.')+'\n\nIch ersuche um Überweisung des Betrages binnen '+k.zahlungsziel+' Tagen auf mein Konto bei der '+k.bank+',\nIBAN: '+k.iban+', BIC: '+k.bic+'.\n\nMit freundlichen Grüßen\n'+mailGruss();
+    text='Sehr geehrte/r '+(rec.kunde||'')+',\n\nvielen Dank für Ihren Auftrag. Im Anhang finden Sie Ihre Rechnung '+rec.nummer+' über '+eur(rec.betrag)+'.\n\nLeistung: '+(rec.positionstext||'')+'\n\nAbgerechnet '+(window.zzMailSatz?window.zzMailSatz():'wird nach tatsächlich geleisteter Zeit zu '+eur(betrieb?betrieb.stundensatz:50)+' pro Stunde.')+(k.iban?('\n\nIch ersuche um Überweisung des Betrages binnen '+k.zahlungsziel+' Tagen auf mein Konto bei der '+k.bank+',\nIBAN: '+k.iban+', BIC: '+k.bic+'.'):(kontoMail?('\n\n'+kontoMail):''))+'\n\nMit freundlichen Grüßen\n'+mailGruss();
   } else if(art==='erinnerung'){
-    text='Sehr geehrte/r '+(rec.kunde||'')+',\n\ndarf ich höflich an die offene Rechnung '+rec.nummer+' über '+eur(rec.betrag)+' erinnern? Sie war am '+deDate(faelligAm(rec))+' zur Zahlung fällig.\n\nVermutlich ist sie im Alltag untergegangen. Sollten Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nDie Rechnung finden Sie noch einmal im Anhang.\nIBAN: '+k.iban+', BIC: '+k.bic+' ('+k.bank+').\n\nMit freundlichen Grüßen\n'+mailGruss();
+    text='Sehr geehrte/r '+(rec.kunde||'')+',\n\ndarf ich höflich an die offene Rechnung '+rec.nummer+' über '+eur(rec.betrag)+' erinnern? Sie war am '+deDate(faelligAm(rec))+' zur Zahlung fällig.\n\nVermutlich ist sie im Alltag untergegangen. Sollten Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nDie Rechnung finden Sie noch einmal im Anhang.'+(kontoMail?('\n'+kontoMail):'')+'\n\nMit freundlichen Grüßen\n'+mailGruss();
   } else if(art==='mahnung'){
-    text='Sehr geehrte/r '+(rec.kunde||'')+',\n\ntrotz meiner Zahlungserinnerung konnte ich bis heute keinen Zahlungseingang für die Rechnung '+rec.nummer+' über '+eur(rec.betrag)+' feststellen (fällig am '+deDate(faelligAm(rec))+').\n\nIch ersuche Sie, den offenen Betrag binnen 7 Tagen zu überweisen.\nIBAN: '+k.iban+', BIC: '+k.bic+' ('+k.bank+').\n\nSollten Sie Fragen zur Rechnung haben, melden Sie sich bitte einfach bei mir.\n\nMit freundlichen Grüßen\n'+mailGruss();
+    text='Sehr geehrte/r '+(rec.kunde||'')+',\n\ntrotz meiner Zahlungserinnerung konnte ich bis heute keinen Zahlungseingang für die Rechnung '+rec.nummer+' über '+eur(rec.betrag)+' feststellen (fällig am '+deDate(faelligAm(rec))+').\n\nIch ersuche Sie, den offenen Betrag binnen 7 Tagen zu überweisen.'+(kontoMail?('\n'+kontoMail):'')+'\n\nSollten Sie Fragen zur Rechnung haben, melden Sie sich bitte einfach bei mir.\n\nMit freundlichen Grüßen\n'+mailGruss();
   } else {
     text='Sehr geehrte/r '+(rec.kunde||'')+',\n\nim Anhang erhalten Sie die Stornorechnung '+rec.nummer+' zur Rechnung '+(stornoZu(rec)||'')+'.\n\nDie ursprüngliche Rechnung ist damit vollständig storniert; der Betrag entfällt.\n\nMit freundlichen Grüßen\n'+mailGruss();
   }
@@ -1334,7 +1266,7 @@ function invoiceHTML(i){
     <div class="top">
       <div class="co">${esc(betrieb?(betrieb.marke||betrieb.name):'')}</div>
       <div class="ih">${esc(betrieb?(betrieb.inhaber||''):'')}</div>
-      <div class="ct">${esc([k.strasse,k.plzOrt].filter(Boolean).join(', '))}${k.telefon?' · '+esc(k.telefon):''}</div>
+      <div class="ct">${esc([k.strasse,k.plzOrt].filter(Boolean).join(', ') || (k.profilFehlt?'Rechnungsprofil fehlt':''))}${k.telefon?' · '+esc(k.telefon):''}</div>
     </div>
     <div class="an"><b>${esc(i.kunde||'')}</b></div>
     ${(i.kunde_adresse||'').split(/\n|,\s*(?=\d{4}\b)/).filter(Boolean).map(z=>`<div class="an" style="color:var(--muted)">${esc(z)}</div>`).join('')}
@@ -1346,7 +1278,7 @@ function invoiceHTML(i){
     ${klein?'<div class="kn">Umsatzsteuerbefreiung gem. § 6 Abs. 1 Z 27 UStG.</div>':''}
     ${(istStorno(i)||i.art==='angebot')?'':`<div class="kn">${window.zzFuss?window.zzFuss(i,satz):'Abgerechnet wird nach tatsächlich geleisteter Zeit zu '+eur(satz)+' pro Stunde.'}</div>`}
     ${(i.art==='angebot'&&i.gueltig_bis)?`<div class="kn">Dieses Angebot ist gültig bis ${deDate(i.gueltig_bis)}.</div>`:``}
-    ${(k.iban&&!istStorno(i)&&i.art!=='angebot')?`<div class="kn">Zahlbar binnen ${k.zahlungsziel} Tagen · ${esc(k.bank)}<br>IBAN ${esc(k.iban)} · BIC ${esc(k.bic)}</div>`:''}
+    ${(k.iban&&!istStorno(i)&&i.art!=='angebot')?`<div class="kn">Zahlbar binnen ${k.zahlungsziel} Tagen · ${esc(k.bank)}<br>IBAN ${esc(k.iban)} · BIC ${esc(k.bic)}</div>`:(k.profilFehlt&&!istStorno(i)&&i.art!=='angebot')?`<div class="kn">Rechnungsprofil fehlt</div>`:''}
     <div style="text-align:right;color:var(--muted);font-size:12px;margin-top:12px">👁 PDF ansehen</div>
   </div>`;
 }
